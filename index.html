@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taryn's Scotland Chinese Game</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background:
+        linear-gradient(135deg, rgba(13, 70, 115, .92), rgba(38, 113, 86, .92)),
+        repeating-linear-gradient(45deg, transparent 0 32px, rgba(255,255,255,.16) 32px 42px, transparent 42px 78px),
+        repeating-linear-gradient(-45deg, transparent 0 30px, rgba(255,255,255,.14) 30px 39px, transparent 39px 74px),
+        linear-gradient(135deg, #0f3d64 0%, #1e6b55 55%, #9b1d2b 100%);
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(255,255,255,.22), transparent 23%),
+        radial-gradient(circle at 82% 14%, rgba(255,210,93,.20), transparent 20%),
+        linear-gradient(to top, rgba(8,16,31,.9), transparent 38%);
+    }
+    .hills {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 190px;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 18% 100%, rgba(10,38,36,.95) 0 38%, transparent 39%),
+        radial-gradient(ellipse at 52% 105%, rgba(14,55,45,.93) 0 45%, transparent 46%),
+        radial-gradient(ellipse at 84% 102%, rgba(9,36,45,.95) 0 40%, transparent 41%);
+      opacity: .92;
+    }
+    .wrap {
+      position: relative;
+      z-index: 2;
+      width: min(960px, 94vw);
+      margin: 0 auto;
+      padding: 22px 0 120px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: white;
+      text-shadow: 0 2px 8px rgba(0,0,0,.35);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 5vw, 2.55rem);
+      line-height: 1.05;
+    }
+    .brand p { margin: 6px 0 0; font-weight: 800; opacity: .95; }
+    .scorebox {
+      background: rgba(255,255,255,.9);
+      color: #172033;
+      border-radius: 22px;
+      padding: 10px 14px;
+      font-weight: 950;
+      box-shadow: 0 12px 28px rgba(0,0,0,.2);
+      min-width: 116px;
+      text-align: center;
+    }
+    .card {
+      background: rgba(255,255,255,.94);
+      border: 3px solid rgba(255,255,255,.72);
+      border-radius: 30px;
+      padding: clamp(16px, 4vw, 30px);
+      box-shadow: 0 22px 60px rgba(0,0,0,.28);
+      backdrop-filter: blur(8px);
+    }
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #102033;
+      color: white;
+      font-weight: 950;
+      margin-bottom: 14px;
+    }
+    .progress {
+      height: 13px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 24px;
+    }
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #38bdf8, #facc15, #ef4444);
+      transition: width .25s ease;
+    }
+    .hanzi {
+      font-size: clamp(3rem, 14vw, 6rem);
+      font-weight: 1000;
+      text-align: center;
+      line-height: 1;
+      margin-top: 8px;
+    }
+    .pinyin {
+      font-size: clamp(1.2rem, 5vw, 2rem);
+      font-weight: 850;
+      text-align: center;
+      color: #657084;
+      margin: 10px 0 24px;
+    }
+    .question-text {
+      font-size: clamp(1.35rem, 5vw, 2.25rem);
+      font-weight: 1000;
+      line-height: 1.25;
+      text-align: center;
+      margin: 10px 0 16px;
+    }
+    .translation {
+      text-align: center;
+      color: #657084;
+      font-weight: 800;
+      margin: 0 0 14px;
+      font-size: clamp(1rem, 4vw, 1.3rem);
+    }
+    .grammar-tip {
+      text-align: center;
+      margin: 10px auto 22px;
+      font-weight: 950;
+      color: #657084;
+      font-size: clamp(1.1rem, 4vw, 1.55rem);
+    }
+    .grammar-tip strong {
+      display: block;
+      color: #172033;
+      font-size: clamp(1.45rem, 5vw, 2rem);
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    button, .tile { touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .choice, .mainbtn, .ghostbtn {
+      border: 3px solid #cbd5e1;
+      border-radius: 20px;
+      background: white;
+      padding: 16px 12px;
+      font-size: clamp(1rem, 4.2vw, 1.18rem);
+      font-weight: 950;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #cbd5e1;
+      transition: transform .08s ease, box-shadow .08s ease, border .15s ease, background .15s ease;
+    }
+    .choice:active, .mainbtn:active, .ghostbtn:active, .tile:active { transform: translateY(4px); box-shadow: 0 4px 0 #cbd5e1; }
+    .choice.correct, .tile.correct { border-color: #16a34a; background: #dcfce7; box-shadow: 0 8px 0 #16a34a; }
+    .choice.wrong, .tile.wrong { border-color: #dc2626; background: #fee2e2; box-shadow: 0 8px 0 #dc2626; }
+    .feedback {
+      min-height: 34px;
+      margin: 18px 0 8px;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 1000;
+    }
+    .actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .mainbtn { background: #102033; color: white; border-color: #102033; box-shadow: 0 8px 0 #31435d; min-width: 180px; }
+    .ghostbtn { background: #f9fafb; color: #172033; min-width: 150px; }
+    .hidden { display: none !important; }
+    .bank, .answer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      min-height: 72px;
+      padding: 14px;
+      border-radius: 22px;
+    }
+    .bank { background: #f3f4f6; border: 3px dashed #cbd5e1; margin-top: 14px; }
+    .answer { background: #ecfeff; border: 3px dashed #0891b2; margin: 14px 0; }
+    .tile {
+      background: white;
+      border: 3px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 12px 14px;
+      font-size: clamp(1.2rem, 5vw, 1.75rem);
+      font-weight: 1000;
+      cursor: grab;
+      box-shadow: 0 7px 0 #cbd5e1;
+      min-width: 56px;
+      text-align: center;
+    }
+    .tile small { display: block; font-size: .76rem; color: #657084; margin-top: 2px; font-weight: 850; }
+    .answer-label, .bank-label { text-align: center; font-size: .95rem; color: #4b5563; font-weight: 950; margin: 6px 0; }
+    .result { text-align: center; }
+    .result .big { font-size: clamp(2rem, 9vw, 4rem); font-weight: 1000; margin: 10px 0; }
+    .result p { font-size: 1.15rem; font-weight: 800; color: #4b5563; }
+    @media (max-width: 620px) {
+      .topbar { align-items: flex-start; }
+      .choices { grid-template-columns: 1fr; }
+      .scorebox { font-size: .9rem; min-width: 96px; }
+      .card { border-radius: 24px; }
+      .tile { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hills"></div>
+  <main class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Taryn's Scotland Chinese Game</h1>
+        <p>Hotel directions · transport · grammar puzzle</p>
+      </div>
+      <div class="scorebox">Score<br><span id="scoreText">0 / 0</span></div>
+    </header>
+
+    <section id="startScreen" class="card result">
+      <div class="phase-pill">🏴 Scotland Mode</div>
+      <div class="big">Ready?</div>
+      <p>Phase 1: vocabulary flashcards. Phase 2: sentence puzzles.</p>
+      <p>Tap or drag the word blocks. This works well on your phone too.</p>
+      <div class="actions"><button class="mainbtn" onclick="startGame()">Start Game</button></div>
+    </section>
+
+    <section id="gameScreen" class="card hidden">
+      <div id="phasePill" class="phase-pill">Phase 1｜Flashcards</div>
+      <div class="progress"><div id="bar" class="bar"></div></div>
+
+      <div id="flashcardArea">
+        <div id="hanzi" class="hanzi"></div>
+        <div id="pinyin" class="pinyin"></div>
+        <div id="choices" class="choices"></div>
+      </div>
+
+      <div id="grammarArea" class="hidden">
+        <div id="grammarHanzi" class="question-text"></div>
+        <div id="grammarPinyin" class="translation"></div>
+        <div id="grammarQuestion" class="translation"></div>
+        <div id="grammarHint" class="grammar-tip"></div>
+        <div class="answer-label">Answer box: Tap the words in the correct order.</div>
+        <div id="answerBox" class="answer" ondragover="allowDrop(event)" ondrop="dropToAnswer(event)"></div>
+        <div class="bank-label">Word bank: Tap or drag the blocks.</div>
+        <div id="wordBank" class="bank" ondragover="allowDrop(event)" ondrop="dropToBank(event)"></div>
+        <div class="actions">
+          <button id="checkBtn" class="mainbtn" onclick="checkGrammar()">Check Answer</button>
+          <button id="clearBtn" class="ghostbtn" onclick="clearAnswer()">Reset</button>
+        </div>
+      </div>
+
+      <div id="feedback" class="feedback"></div>
+      <div class="actions"><button id="nextBtn" class="mainbtn hidden" onclick="nextQuestion()">Next</button></div>
+    </section>
+
+    <section id="resultScreen" class="card result hidden">
+      <div class="phase-pill">🏁 Finished</div>
+      <div id="finalTitle" class="big"></div>
+      <p id="finalText"></p>
+      <div class="actions"><button class="mainbtn" onclick="restartGame()">Play Again</button></div>
+    </section>
+  </main>
+
+  <script>
+    const flashcards = [
+      { hanzi: "怎麼", pinyin: "zěnme", answer: "how", options: ["how", "to arrive", "nearby", "map"] },
+      { hanzi: "到", pinyin: "dào", answer: "to / arrive", options: ["street", "to / arrive", "wait", "comfortable"] },
+      { hanzi: "坐", pinyin: "zuò", answer: "take transportation", options: ["walk", "drive", "take transportation", "get off"] },
+      { hanzi: "捷運", pinyin: "jiéyùn", answer: "MRT / subway", options: ["bus", "MRT / subway", "taxi", "train"] },
+      { hanzi: "公車", pinyin: "gōngchē", answer: "bus", options: ["bus", "airport", "hotel", "station"] },
+      { hanzi: "計程車", pinyin: "jìchéngchē", answer: "taxi", options: ["taxi", "post office", "road", "supermarket"] },
+      { hanzi: "火車", pinyin: "huǒchē", answer: "train", options: ["airplane", "train", "letter", "line"] },
+      { hanzi: "走路", pinyin: "zǒulù", answer: "walk", options: ["walk", "get on", "near", "from"] },
+      { hanzi: "上車", pinyin: "shàngchē", answer: "get on", options: ["get off", "get on", "drive", "fly"] },
+      { hanzi: "下車", pinyin: "xiàchē", answer: "get off", options: ["get off", "take off", "wait", "mail"] },
+      { hanzi: "遠", pinyin: "yuǎn", answer: "far", options: ["far", "near", "convenient", "blue"] },
+      { hanzi: "近", pinyin: "jìn", answer: "near", options: ["far", "near", "definitely", "both…and"] },
+      { hanzi: "從", pinyin: "cóng", answer: "from", options: ["from", "to", "with", "first"] },
+      { hanzi: "地圖", pinyin: "dìtú", answer: "map", options: ["map", "road", "station", "driver"] },
+      { hanzi: "附近", pinyin: "fùjìn", answer: "nearby", options: ["airport", "nearby", "place", "watch"] },
+      { hanzi: "方便", pinyin: "fāngbiàn", answer: "convenient", options: ["convenient", "comfortable", "lively", "same"] },
+      { hanzi: "機場", pinyin: "jīchǎng", answer: "airport", options: ["airport", "hotel", "post office", "school"] },
+      { hanzi: "飯店", pinyin: "fàndiàn", answer: "hotel", options: ["hotel", "supermarket", "bus", "letter"] },
+      { hanzi: "車站", pinyin: "chēzhàn", answer: "station", options: ["station", "street", "taxi", "airplane"] },
+      { hanzi: "又", pinyin: "yòu", answer: "both…and…", options: ["first", "definitely", "both…and…", "nearby"] }
+    ];
+
+    const grammarQuestions = [
+      {
+        promptHanzi: "你怎麼去飯店？",
+        promptPinyin: "Nǐ zěnme qù fàndiàn?",
+        question: "Build the answer: I take the MRT to the hotel.",
+        grammarHanzi: "坐＋交通工具＋去",
+        grammarPinyin: "zuò + transport + qù",
+        answer: ["我", "坐", "捷運", "去", "飯店"],
+        extra: ["公車", "很", "附近"]
+      },
+      {
+        promptHanzi: "你從哪裡到學校去？",
+        promptPinyin: "Nǐ cóng nǎlǐ dào xuéxiào qù?",
+        question: "Build the answer: I go from home to school.",
+        grammarHanzi: "從 A 到 B 去",
+        grammarPinyin: "cóng A dào B qù",
+        answer: ["我", "從", "家裡", "到", "學校", "去"],
+        extra: ["坐", "飯店", "又"]
+      },
+      {
+        promptHanzi: "你覺得坐捷運怎麼樣？",
+        promptPinyin: "Nǐ juéde zuò jiéyùn zěnmeyàng?",
+        question: "Build the answer: Taking the MRT is both convenient and comfortable.",
+        grammarHanzi: "又……又……",
+        grammarPinyin: "yòu... yòu...",
+        answer: ["坐", "捷運", "又", "方便", "又", "舒服"],
+        extra: ["公車", "到", "機場"]
+      },
+      {
+        promptHanzi: "你到了嗎？",
+        promptPinyin: "Nǐ dào le ma?",
+        question: "Build the answer: I arrived at the hotel.",
+        grammarHanzi: "了（新狀況）",
+        grammarPinyin: "le: new situation",
+        answer: ["我", "到", "飯店", "了"],
+        extra: ["坐", "火車", "從"]
+      },
+      {
+        promptHanzi: "你要怎麼去機場？",
+        promptPinyin: "Nǐ yào zěnme qù jīchǎng?",
+        question: "Build the answer: I take a taxi to the airport.",
+        grammarHanzi: "坐＋交通工具＋去",
+        grammarPinyin: "zuò + transport + qù",
+        answer: ["我", "坐", "計程車", "去", "機場"],
+        extra: ["走路", "下車", "近"]
+      },
+      {
+        promptHanzi: "車站遠嗎？",
+        promptPinyin: "Chēzhàn yuǎn ma?",
+        question: "Build the answer: The station is very near.",
+        grammarHanzi: "地方 + 很 + Adj",
+        grammarPinyin: "place + hěn + adjective",
+        answer: ["車站", "很", "近"],
+        extra: ["坐", "從", "飯店"]
+      },
+      {
+        promptHanzi: "你先做什麼？",
+        promptPinyin: "Nǐ xiān zuò shénme?",
+        question: "Build the answer: I first look at the map.",
+        grammarHanzi: "先 + V",
+        grammarPinyin: "xiān + V",
+        answer: ["我", "先", "看", "地圖"],
+        extra: ["公車", "又", "機場"]
+      },
+      {
+        promptHanzi: "你在哪裡下車？",
+        promptPinyin: "Nǐ zài nǎlǐ xiàchē?",
+        question: "Build the answer: I get off here.",
+        grammarHanzi: "在 + place + 下車",
+        grammarPinyin: "zài + place + xiàchē",
+        answer: ["我", "在", "這裡", "下車"],
+        extra: ["上車", "飯店", "遠"]
+      }
+    ];
+
+    let phase = 1;
+    let flashIndex = 0;
+    let grammarIndex = 0;
+    let score = 0;
+    let total = flashcards.length + grammarQuestions.length;
+    let locked = false;
+
+    const $ = id => document.getElementById(id);
+    const pinyinMap = {
+      "我":"wǒ", "你":"nǐ", "從":"cóng", "到":"dào", "去":"qù", "坐":"zuò", "捷運":"jiéyùn", "公車":"gōngchē", "計程車":"jìchéngchē", "火車":"huǒchē",
+      "飯店":"fàndiàn", "學校":"xuéxiào", "家裡":"jiālǐ", "機場":"jīchǎng", "車站":"chēzhàn", "這裡":"zhèlǐ", "地圖":"dìtú",
+      "走路":"zǒulù", "上車":"shàngchē", "下車":"xiàchē", "遠":"yuǎn", "近":"jìn", "方便":"fāngbiàn", "舒服":"shūfu", "很":"hěn", "又":"yòu", "了":"le", "先":"xiān", "看":"kàn", "在":"zài", "附近":"fùjìn"
+    };
+
+    function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+    function shuffleInPlace(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function startGame() {
+      phase = 1; flashIndex = 0; grammarIndex = 0; score = 0; locked = false;
+      shuffleInPlace(flashcards); shuffleInPlace(grammarQuestions);
+      $("startScreen").classList.add("hidden");
+      $("resultScreen").classList.add("hidden");
+      $("gameScreen").classList.remove("hidden");
+      showFlashcard(); updateScore();
+    }
+
+    function updateScore() {
+      $("scoreText").textContent = `${score} / ${total}`;
+      const done = flashIndex + grammarIndex;
+      $("bar").style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function showFlashcard() {
+      locked = false;
+      $("phasePill").textContent = "Phase 1｜Flashcards";
+      $("flashcardArea").classList.remove("hidden");
+      $("grammarArea").classList.add("hidden");
+      $("nextBtn").classList.add("hidden");
+      $("feedback").textContent = "";
+      const card = flashcards[flashIndex];
+      $("hanzi").textContent = card.hanzi;
+      $("pinyin").textContent = card.pinyin;
+      $("choices").innerHTML = "";
+      shuffle(card.options).forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "choice";
+        btn.textContent = opt;
+        btn.onclick = () => answerFlashcard(btn, opt, card.answer);
+        $("choices").appendChild(btn);
+      });
+      updateScore();
+    }
+
+    function answerFlashcard(btn, selected, correct) {
+      if (locked) return;
+      locked = true;
+      const buttons = [...document.querySelectorAll(".choice")];
+      if (selected === correct) {
+        score++;
+        btn.classList.add("correct");
+        $("feedback").textContent = "Great! You are doing really well!";
+      } else {
+        btn.classList.add("wrong");
+        buttons.forEach(b => { if (b.textContent === correct) b.classList.add("correct"); });
+        $("feedback").textContent = "Almost! Look at the correct answer.";
+      }
+      $("nextBtn").classList.remove("hidden");
+      updateScore();
+    }
+
+    function showGrammar() {
+      locked = false;
+      $("phasePill").textContent = "Phase 2｜Grammar Puzzle";
+      $("flashcardArea").classList.add("hidden");
+      $("grammarArea").classList.remove("hidden");
+      $("nextBtn").classList.add("hidden");
+      $("feedback").textContent = "";
+      $("checkBtn").classList.remove("hidden");
+      $("clearBtn").classList.remove("hidden");
+      const q = grammarQuestions[grammarIndex];
+      $("grammarHanzi").textContent = q.promptHanzi;
+      $("grammarPinyin").textContent = q.promptPinyin;
+      $("grammarQuestion").textContent = q.question;
+      $("grammarHint").innerHTML = `<strong>${q.grammarHanzi}</strong>${q.grammarPinyin}`;
+      $("answerBox").innerHTML = "";
+      $("wordBank").innerHTML = "";
+      const words = shuffle([...q.answer, ...q.extra]).map((word, idx) => ({ word, id: `tile-${grammarIndex}-${idx}-${Math.random().toString(16).slice(2)}` }));
+      words.forEach(item => $("wordBank").appendChild(makeTile(item.word, item.id)));
+      updateScore();
+    }
+
+    function makeTile(word, id) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.draggable = true;
+      tile.id = id;
+      tile.dataset.word = word;
+      tile.innerHTML = `${word}<small>${pinyinMap[word] || ""}</small>`;
+      tile.onclick = () => moveTileByTap(tile);
+      tile.ondragstart = e => e.dataTransfer.setData("text/plain", tile.id);
+      return tile;
+    }
+    function moveTileByTap(tile) {
+      if (locked) return;
+      if (tile.parentElement.id === "wordBank") $("answerBox").appendChild(tile);
+      else $("wordBank").appendChild(tile);
+    }
+    function allowDrop(e) { e.preventDefault(); }
+    function dropToAnswer(e) {
+      e.preventDefault(); if (locked) return;
+      const tile = document.getElementById(e.dataTransfer.getData("text/plain"));
+      if (tile) $("answerBox").appendChild(tile);
+    }
+    function dropToBank(e) {
+      e.preventDefault(); if (locked) return;
+      const tile = document.getElementById(e.dataTransfer.getData("text/plain"));
+      if (tile) $("wordBank").appendChild(tile);
+    }
+    function clearAnswer() {
+      if (locked) return;
+      [...$("answerBox").children].forEach(tile => $("wordBank").appendChild(tile));
+      $("feedback").textContent = "";
+    }
+    function correctAnswerHTML(correct) {
+      return correct.map(w => `<span style="display:inline-block;margin:0 6px 8px;text-align:center;font-weight:950;color:#166534">${w}<small style="display:block;font-size:.8rem;color:#4b5563;margin-top:2px">${pinyinMap[w] || ""}</small></span>`).join("");
+    }
+    function checkGrammar() {
+      if (locked) return;
+      const q = grammarQuestions[grammarIndex];
+      const user = [...$("answerBox").children].map(t => t.dataset.word);
+      const correct = q.answer;
+      const isCorrect = user.length === correct.length && user.every((w, i) => w === correct[i]);
+      locked = true;
+      $("checkBtn").classList.add("hidden");
+      $("clearBtn").classList.add("hidden");
+      if (isCorrect) {
+        score++;
+        [...$("answerBox").children].forEach(t => t.classList.add("correct"));
+        $("feedback").textContent = "Correct! Excellent work!";
+      } else {
+        [...$("answerBox").children].forEach(t => t.classList.add("wrong"));
+        $("feedback").innerHTML = `Not quite. Correct answer:<br>${correctAnswerHTML(correct)}`;
+      }
+      $("nextBtn").classList.remove("hidden");
+      updateScore();
+    }
+    function nextQuestion() {
+      if (phase === 1) {
+        flashIndex++;
+        if (flashIndex < flashcards.length) showFlashcard();
+        else { phase = 2; showGrammar(); }
+      } else {
+        grammarIndex++;
+        if (grammarIndex < grammarQuestions.length) showGrammar();
+        else showResult();
+      }
+    }
+    function showResult() {
+      $("gameScreen").classList.add("hidden");
+      $("resultScreen").classList.remove("hidden");
+      const percent = Math.round((score / total) * 100);
+      $("finalTitle").textContent = `${percent}%`;
+      $("finalText").textContent = percent >= 90
+        ? "Amazing! You did a brilliant job."
+        : "Good effort! Keep practising — mistakes are totally normal.";
+      $("bar").style.width = "100%";
+    }
+    function restartGame() { startGame(); }
+  </script>
+</body>
+</html>
